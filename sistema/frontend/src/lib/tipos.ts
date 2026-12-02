@@ -580,7 +580,7 @@ export interface Dispositivo {
 /**
  * O modelo é da planilha da empresa do parceiro? Espelho de
  * `whereOperaParceiro` no backend (`lib/escopo.ts`, D510): o dono é a empresa
- * do dispositivo, e a TNS divide o PoS da Mobiltec.
+ * do dispositivo, e a TNS divide o PoS e o Pin Pad da Mobiltec (D532).
  */
 export function ehDaPlanilhaDoParceiro(
   usuario: Pick<Usuario, 'empresa' | 'email'>,
@@ -591,7 +591,7 @@ export function ehDaPlanilhaDoParceiro(
   const dona = dispositivo.empresa?.trim().toLowerCase() || 'mobiltec'
   if (dona === empresa) return true
   const tns = empresa === 'tns' || empresa === 'tnsi' || usuario.email.toLowerCase().endsWith('@tnsi.com')
-  return tns && dona === 'mobiltec' && dispositivo.categoria?.slug === 'pos'
+  return tns && dona === 'mobiltec' && ['pos', 'pin-pad'].includes(dispositivo.categoria?.slug ?? '')
 }
 
 export interface ItemTeste {

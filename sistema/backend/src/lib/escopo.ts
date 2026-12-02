@@ -10,8 +10,9 @@
  *  - ADMIN/HOMOLOGADOR (Mobiltec) enxergam e operam tudo.
  *  - Cada parceiro tem a própria planilha/painel: só vê e opera o que é da sua
  *    empresa.
- *  - Exceção TNS: na categoria PoS a TNS divide a planilha com a Mobiltec —
- *    vê e opera as homologações PoS da Mobiltec e vice-versa.
+ *  - Exceção TNS: nos tipos PoS e Pin Pad (D532) a TNS divide a planilha com
+ *    a Mobiltec — vê e opera as homologações desses tipos da Mobiltec e
+ *    vice-versa. É condição exclusiva da TNS.
  *  - Painéis individuais (D530): o parceiro consulta só a planilha da própria
  *    empresa. O Painel Mobiltec (aprovados de todas as empresas e o andamento
  *    interno) é só da Mobiltec — nada de outra empresa chega ao parceiro, nem
@@ -24,6 +25,10 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { STATUS_EDITAVEIS_PARCEIRO } from './transicoes.js'
 
 export const SLUG_POS = 'pos'
+export const SLUG_PIN_PAD = 'pin-pad'
+
+/** Tipos em que a TNS divide a planilha com a Mobiltec (D483, D532) */
+export const SLUGS_COMPARTILHADOS_TNS = [SLUG_POS, SLUG_PIN_PAD]
 
 
 /** Casa com nada — parceiro sem empresa não tem planilha */
@@ -71,10 +76,10 @@ export const ESCOPO_MOBILTEC: Prisma.HomologacaoWhereInput = {
   dispositivo: { OR: [{ empresa: null }, { empresa: igual('Mobiltec') }] },
 }
 
-/** Homologações PoS que pertencem à TNS (a planilha compartilhada com a Mobiltec) */
+/** Homologações PoS e Pin Pad que pertencem à TNS (a planilha compartilhada com a Mobiltec) */
 export const ESCOPO_TNS_POS: Prisma.HomologacaoWhereInput = {
   dispositivo: {
-    categoria: { slug: SLUG_POS },
+    categoria: { slug: { in: SLUGS_COMPARTILHADOS_TNS } },
     OR: [{ empresa: igual('TNS') }, { empresa: igual('TNSI') }],
   },
 }
@@ -82,8 +87,8 @@ export const ESCOPO_TNS_POS: Prisma.HomologacaoWhereInput = {
 /**
  * A planilha de uma empresa, em todos os tipos de dispositivo.
  *
- *  - Mobiltec (ou sem empresa): o ambiente Mobiltec + a TNS em PoS.
- *  - Parceiro: os dispositivos da empresa; a TNS soma o PoS da Mobiltec.
+ *  - Mobiltec (ou sem empresa): o ambiente Mobiltec + a TNS em PoS e Pin Pad.
+ *  - Parceiro: os dispositivos da empresa; a TNS soma o PoS e o Pin Pad da Mobiltec.
  *
  * É o que a matriz mostra (filtrando o tipo) e o que o painel lista.
  */
@@ -93,7 +98,7 @@ export function escopoPlanilha(
 ): Prisma.HomologacaoWhereInput {
   if (ehEmpresaMobiltec(empresa)) return { OR: [ESCOPO_MOBILTEC, ESCOPO_TNS_POS] }
   const ou: Prisma.HomologacaoWhereInput[] = [{ dispositivo: { empresa: igual(empresa!.trim()) } }]
-  if (tns) ou.push({ AND: [{ dispositivo: { categoria: { slug: SLUG_POS } } }, ESCOPO_MOBILTEC] })
+  if (tns) ou.push({ AND: [{ dispositivo: { categoria: { slug: { in: SLUGS_COMPARTILHADOS_TNS } } } }, ESCOPO_MOBILTEC] })
   return { OR: ou }
 }
 
