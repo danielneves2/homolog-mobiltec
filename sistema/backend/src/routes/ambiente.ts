@@ -15,6 +15,7 @@ import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { chaveAmbiente, slugsOcultosAmbiente } from '../lib/escopo.js'
+import { dominiosAceitos, mesmoDominioEmpresa } from '../lib/dominios.js'
 
 interface AdminAmbiente {
   id: string
@@ -141,9 +142,10 @@ const ambienteRoutes: FastifyPluginAsync = async (fastify) => {
       .parse(request.body)
 
     const email = body.email.toLowerCase()
-    if (!p.dominio || dominioDe(email) !== p.dominio) {
+    // .com e .com.br do mesmo nome são a mesma empresa (D533)
+    if (!p.dominio || !mesmoDominioEmpresa(dominioDe(email), p.dominio)) {
       return reply.status(422).send({
-        erro: `O e-mail precisa ser do domínio da empresa (@${p.dominio})`,
+        erro: `O e-mail precisa ser do domínio da empresa (${dominiosAceitos(p.dominio ?? '')})`,
         campo: 'email',
       })
     }

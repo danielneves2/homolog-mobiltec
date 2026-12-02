@@ -99,7 +99,7 @@ export function AmbienteParceiro() {
               Colaboradores
             </h2>
             <p className="mt-1 max-w-xl text-xs" style={{ color: 'var(--color-muted-foreground)' }}>
-              Convide pessoas da sua empresa (e-mail @{data.dominio}). Elas entram com a visão padrão de parceiro e veem as
+              Convide pessoas da sua empresa (e-mail {dominiosAceitos(data.dominio)}). Elas entram com a visão padrão de parceiro e veem as
               matrizes que você deixou visíveis.
             </p>
           </div>
@@ -304,6 +304,16 @@ function ModalMatrizes({
 // ============================================================
 // Popup: convite de colaborador (senha definida, mesmo domínio)
 // ============================================================
+/**
+ * .com e .com.br do mesmo nome são a mesma empresa (D533): "tns.com.br" e
+ * "tns.com" aceitam um ao outro. Espelho de `lib/dominios.ts` no backend.
+ */
+const raizDoDominio = (d: string) => d.trim().toLowerCase().replace(/\.com(\.br)?$/, '')
+function dominiosAceitos(dominio: string): string {
+  const raiz = raizDoDominio(dominio)
+  return raiz === dominio.trim().toLowerCase() ? `@${dominio}` : `@${raiz}.com.br ou @${raiz}.com`
+}
+
 function ModalConvite({ dominio, aoFechar }: { dominio: string; aoFechar: () => void }) {
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
@@ -316,8 +326,8 @@ function ModalConvite({ dominio, aoFechar }: { dominio: string; aoFechar: () => 
     e.preventDefault()
     setErro(null)
     const mail = email.trim().toLowerCase()
-    if (mail.split('@')[1] !== dominio) {
-      setErro(`O e-mail precisa ser do domínio da empresa (@${dominio}).`)
+    if (raizDoDominio(mail.split('@')[1] ?? '') !== raizDoDominio(dominio)) {
+      setErro(`O e-mail precisa ser do domínio da empresa (${dominiosAceitos(dominio)}).`)
       return
     }
     if (senha.length < 4) {
@@ -335,7 +345,7 @@ function ModalConvite({ dominio, aoFechar }: { dominio: string; aoFechar: () => 
   const campo = 'w-full rounded-lg border bg-transparent px-3 py-2 text-sm focus:outline-none'
 
   return (
-    <Modal titulo="Convidar colaborador" subtitulo={`Somente e-mails @${dominio}.`} aoFechar={aoFechar}>
+    <Modal titulo="Convidar colaborador" subtitulo={`Somente e-mails ${dominiosAceitos(dominio)}.`} aoFechar={aoFechar}>
       {enviado ? (
         <div className="space-y-4">
           <p className="rounded-lg border px-3 py-2.5 text-sm" style={{ borderColor: 'var(--color-border)', background: 'var(--color-success-soft)', color: 'var(--color-success-fg)' }}>
